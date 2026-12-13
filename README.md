@@ -60,6 +60,19 @@ Then reload the app and check the result with:
 owl-check ~/.config/omalauncher/widgets/celeste.owl
 ```
 
+## OWL limitations encountered
+
+These are the launcher-side constraints that shaped the current design. They are worth documenting for anyone building more complex controls.
+
+- **Multi-touch has positions but no pointer identity or edge events.** `touches` reports where fingers are, but not which finger went down or came up. A missed release leaves a held bit stuck, so the app treats each `m N` mask as authoritative and the renderer also auto-releases a press after 600 ms.
+- **A tap can be shorter than one frame.** At ~30 fps a frame lasts ~33 ms. OWL writes the input file, but a release arrived in the same poll interval as its press in early tests. The renderer now polls every 4 ms between frames and holds every press for at least 120 ms.
+- **Per-node `onPress`/`onRelease` did not combine reliably.** Repeated events and lost releases made two-finger combinations (`Jump` + `Dash`) flicker. A single `onTouch` over the control `Canvas`, with manual hit rectangles, is the current compromise.
+- **`onTap` on a parent node draws a ripple over the whole node** and can swallow sibling handlers. `Pause` and `Reset` are therefore detected from the starting position of a finger inside `touches`, not with `onTap`.
+- **Android edge gestures can steal touches near the border.** The stick center had to move to x=120 dp and its hit zone was limited to a 152 dp square to keep left+Jump usable.
+- **`last(header)` returns the entire line**, not the last character. The pause flag uses `drop(header, 1) == "p"` instead.
+- **`owl-check` has no preview for `Terminal` apps.** The Canvas path is used because it previews and draws pixel-aligned squares from the character grid; the Terminal experiment rendered black in the launcher and had no preview.
+- **Input still goes through `run("echo ...")`**, which spawns a shell per state change (~10–30 ms). That is the main remaining control lag. A native pointer/key event API in OWL would remove it.
+
 ## Troubleshooting
 
 - **No sound:** check `pactl info` and that `pulseaudio` is installed; `paplay` processes only live while the app is open.
