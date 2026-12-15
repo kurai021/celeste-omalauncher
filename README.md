@@ -43,7 +43,9 @@ On the title screen, Jump (or Dash) starts the game.
 sh install.sh
 ```
 
-The script copies the app, guide, renderer sources, headers, and audio into place, installs `pulseaudio`, and builds the binary. Reload the app afterwards.
+The script copies the app, guide, renderer sources, headers, and audio into place, installs `pulseaudio`, builds the binary, and runs `owl-check` on the installed app. Reload the app afterwards.
+
+Keep the clone somewhere persistent, such as `~/.local/src/celeste-omalauncher`; `/tmp` may be cleared. To iterate, edit the clone and run `sh install.sh` again. It is idempotent: it redeploys every file, rebuilds `celeste-owl`, and checks the saved app, waiting for the launcher to load it. Reopen the app after a renderer rebuild so it uses the new binary.
 
 ## Rebuilding
 
@@ -71,6 +73,7 @@ These are the launcher-side constraints that shaped the current design. They are
 - **Android edge gestures can steal touches near the border.** The stick center had to move to x=120 dp and its hit zone was limited to a 152 dp square to keep left+Jump usable.
 - **`last(header)` returns the entire line**, not the last character. The pause flag uses `drop(header, 1) == "p"` instead.
 - **`owl-check` has no preview for `Terminal` apps.** The Canvas path is used because it previews and draws pixel-aligned squares from the character grid; the Terminal experiment rendered black in the launcher and had no preview.
+- **A dependency warning can be stale.** The launcher checks the commands of a newly saved `.owl` with `command -v`, and clears `.errors/<app>.txt` on every recompile. If `celeste-owl` is still being built when the app first appears, the warning `runs 'celeste-owl', which isn't installed` survives even once the binary is in PATH. `install.sh` copies `celeste.owl` after the build so this cannot happen; re-saving the app clears an old warning. It does not mean a pacman package is missing.
 - **Input still goes through `run("echo ...")`**, which spawns a shell per state change (~10–30 ms). That is the main remaining control lag. A native pointer/key event API in OWL would remove it.
 
 ## Troubleshooting
